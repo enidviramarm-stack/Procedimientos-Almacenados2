@@ -1,0 +1,111 @@
+-- 1. Procedimiento para inscribir un estudiante en un curso
+
+DELIMITER //
+
+CREATE PROCEDURE Inscribir_Estudiante (
+    IN p_id_estudiante INT,
+    IN p_id_curso INT,
+    IN p_fecha DATE
+)
+BEGIN
+    INSERT INTO Inscripciones (id_estudiante, id_curso, fecha_inscripcion)
+    VALUES (p_id_estudiante, p_id_curso, p_fecha);
+END //
+
+DELIMITER ;
+
+-- 2. Procedimiento para calcular el promedio de notas de un estudiante
+
+DELIMITER //
+
+CREATE PROCEDURE Promedio_Notas_Estudiante (
+    IN p_id_estudiante INT,
+    OUT p_promedio DECIMAL(5,2)
+)
+BEGIN
+    SELECT AVG(c.nota)
+    INTO p_promedio
+    FROM Calificaciones c
+    INNER JOIN Inscripciones i ON c.id_inscripcion = i.id_inscripcion
+    WHERE i.id_estudiante = p_id_estudiante;
+END //
+
+DELIMITER ;
+
+-- 3. Procedimiento para obtener la lista de cursos en los que está inscrito un estudiante
+
+DELIMITER //
+
+CREATE PROCEDURE Cursos_Estudiante (
+    IN p_id_estudiante INT
+)
+BEGIN
+    SELECT c.id_curso, c.nombre, c.descripcion, c.duracion, i.fecha_inscripcion
+    FROM Inscripciones i
+    INNER JOIN Cursos c ON i.id_curso = c.id_curso
+    WHERE i.id_estudiante = p_id_estudiante;
+END //
+
+DELIMITER ;
+
+-- 4. Procedimiento para actualizar la calificación de un estudiante en un curso
+
+DELIMITER //
+
+CREATE PROCEDURE Actualizar_Calificacion (
+    IN p_id_estudiante INT,
+    IN p_id_curso INT,
+    IN p_nueva_nota DECIMAL(5,2),
+    IN p_fecha DATE
+)
+BEGIN
+    UPDATE Calificaciones c
+    INNER JOIN Inscripciones i ON c.id_inscripcion = i.id_inscripcion
+    SET c.nota = p_nueva_nota,
+        c.fecha_evaluacion = p_fecha
+    WHERE i.id_estudiante = p_id_estudiante
+      AND i.id_curso = p_id_curso;
+END //
+
+DELIMITER ;
+
+-- 5. Procedimiento para eliminar la inscripción de un estudiante en un curso
+
+DELIMITER //
+
+CREATE PROCEDURE Eliminar_Inscripcion (
+    IN p_id_estudiante INT,
+    IN p_id_curso INT
+)
+BEGIN
+    -- Primero borrar calificaciones relacionadas
+    DELETE c
+    FROM Calificaciones c
+    INNER JOIN Inscripciones i ON c.id_inscripcion = i.id_inscripcion
+    WHERE i.id_estudiante = p_id_estudiante
+      AND i.id_curso = p_id_curso;
+
+    -- Luego borrar la inscripción
+    DELETE FROM Inscripciones
+    WHERE id_estudiante = p_id_estudiante
+      AND id_curso = p_id_curso;
+END //
+
+DELIMITER ;
+
+--  Llamado ejercicio 1
+CALL Inscribir_Estudiante(1, 5, '2025-03-20');
+
+-- llamado ejercico 2
+CALL Promedio_Notas_Estudiante(1, @promedio);
+SELECT @promedio AS Promedio_JuanPerez;
+
+-- Llamado ejercicio 3
+CALL Cursos_Estudiante(2);
+
+-- Llamado ejercicio 4
+CALL Actualizar_Calificacion(3, 3, 95.0, '2025-03-15');
+
+-- Llamado ejercicio 5
+CALL Eliminar_Inscripcion(4, 4);
+SELECT * FROM Inscripciones WHERE id_estudiante = 4;    
